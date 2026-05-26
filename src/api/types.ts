@@ -41,8 +41,19 @@ export interface CancelApiResponse {
 export interface ApiKeyItem {
   key_id: number
   name: string
+  model: string
   api_key: string
   status: number
+}
+
+export interface ConfigApiModelRequest {
+  key_id: number
+  model: string
+}
+
+export interface ConfigApiModelResponse {
+  key_id: number
+  model: string
 }
 
 export interface GetUserInfoResponse {
@@ -53,3 +64,7 @@ export interface GetUserInfoResponse {
 
 export const ApiKeyStatusActive = 1
 export const ApiKeyStatusCancelled = 0
+
+export interface ListModelsResponse {
+  models: string[]
+}

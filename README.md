@@ -9,6 +9,8 @@
 - 查看账号与 API Key 列表（`GET /user/info`）
 - 创建 API Key（`POST /user/api/create`）
 - 撤销 API Key（`POST /user/api/cancel`）
+- 配置 API Key 关联模型（`POST /user/api/config/model`，仅允许平台目录中的模型）
+- 获取支持的模型列表（`GET /model/list`，可选 `keyword` 搜索）
 
 登录后 JWT 保存在浏览器 `localStorage`，请求受保护接口时在 Header 中携带 `token`。
 

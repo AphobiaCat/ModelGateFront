@@ -46,8 +46,14 @@
 
         <el-table :data="apiKeys" stripe empty-text="暂无 API Key，点击上方按钮创建">
           <el-table-column prop="key_id" label="ID" width="80" />
-          <el-table-column prop="name" label="名称" width="140" />
-          <el-table-column label="API Key" min-width="280">
+          <el-table-column prop="name" label="名称" width="120" />
+          <el-table-column label="模型" min-width="160">
+            <template #default="{ row }">
+              <span v-if="row.model" class="model-text">{{ row.model }}</span>
+              <span v-else class="muted">未配置</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="API Key" min-width="240">
             <template #default="{ row }">
               <code class="key-text">{{ row.api_key }}</code>
               <el-button
@@ -67,25 +73,70 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="120" fixed="right">
+          <el-table-column label="操作" width="180" fixed="right">
             <template #default="{ row }">
-              <el-popconfirm
-                v-if="row.status === ApiKeyStatusActive"
-                title="确定撤销该 API Key？撤销后不可恢复"
-                confirm-button-text="撤销"
-                cancel-button-text="取消"
-                @confirm="onCancelKey(row.key_id)"
-              >
-                <template #reference>
-                  <el-button link type="danger">撤销</el-button>
-                </template>
-              </el-popconfirm>
+              <template v-if="row.status === ApiKeyStatusActive">
+                <el-button link type="primary" @click="openModelDialog(row)">配置模型</el-button>
+                <el-popconfirm
+                  title="确定撤销该 API Key？撤销后不可恢复"
+                  confirm-button-text="撤销"
+                  cancel-button-text="取消"
+                  @confirm="onCancelKey(row.key_id)"
+                >
+                  <template #reference>
+                    <el-button link type="danger">撤销</el-button>
+                  </template>
+                </el-popconfirm>
+              </template>
               <span v-else class="muted">—</span>
             </template>
           </el-table-column>
         </el-table>
       </el-card>
     </main>
+
+    <el-dialog
+      v-model="showModelDialog"
+      title="配置模型"
+      width="520px"
+      :close-on-click-modal="false"
+      @closed="resetModelDialog"
+    >
+      <p class="dialog-hint">为 Key「{{ editingKey?.name }}」选择平台支持的模型（仅可从列表中单选）</p>
+      <el-form label-position="top">
+        <el-form-item label="选择模型" required>
+          <el-select
+            v-model="selectedModelName"
+            filterable
+            remote
+            reserve-keyword
+            placeholder="输入关键词搜索模型"
+            style="width: 100%"
+            :loading="loadingModels"
+            :remote-method="onSearchModels"
+            @visible-change="onModelSelectVisible"
+          >
+            <el-option
+              v-for="name in modelOptions"
+              :key="name"
+              :label="name"
+              :value="name"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showModelDialog = false">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="savingModel"
+          :disabled="!selectedModelName"
+          @click="onSaveModel"
+        >
+          保存
+        </el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog
       v-model="showNewKeyDialog"
@@ -115,7 +166,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Connection, Key, Plus, Refresh } from '@element-plus/icons-vue'
-import { cancelApiKey, createApiKey, getUserInfo } from '@/api/user'
+import { listModels } from '@/api/model'
+import { cancelApiKey, configApiModel, createApiKey, getUserInfo } from '@/api/user'
 import { ApiError } from '@/api/client'
 import { ApiKeyStatusActive, type ApiKeyItem } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
@@ -129,11 +181,39 @@ const apiKeys = ref<ApiKeyItem[]>([])
 const newKeyName = ref('')
 const showNewKeyDialog = ref(false)
 const newlyCreatedKey = ref('')
+const showModelDialog = ref(false)
+const savingModel = ref(false)
+const editingKey = ref<ApiKeyItem | null>(null)
+const selectedModelName = ref('')
+const modelOptions = ref<string[]>([])
+const loadingModels = ref(false)
 
 const avatarText = computed(() => {
   const name = auth.user?.username || '?'
   return name.slice(0, 1).toUpperCase()
 })
+
+async function fetchModelOptions(keyword = '') {
+  loadingModels.value = true
+  try {
+    const res = await listModels(keyword)
+    modelOptions.value = res.models || []
+  } catch (e) {
+    ElMessage.error(e instanceof ApiError ? e.message : '加载模型列表失败')
+  } finally {
+    loadingModels.value = false
+  }
+}
+
+function onSearchModels(query: string) {
+  fetchModelOptions(query)
+}
+
+function onModelSelectVisible(visible: boolean) {
+  if (visible && modelOptions.value.length === 0) {
+    fetchModelOptions()
+  }
+}
 
 async function loadInfo() {
   if (!auth.token) return
@@ -176,6 +256,43 @@ async function onCreateKey() {
   }
 }
 
+async function openModelDialog(row: ApiKeyItem) {
+  editingKey.value = row
+  selectedModelName.value = row.model || ''
+  showModelDialog.value = true
+  await fetchModelOptions()
+  if (row.model && !modelOptions.value.includes(row.model)) {
+    modelOptions.value = [row.model, ...modelOptions.value]
+  }
+}
+
+function resetModelDialog() {
+  editingKey.value = null
+  selectedModelName.value = ''
+  modelOptions.value = []
+}
+
+async function onSaveModel() {
+  if (!auth.token || !editingKey.value || !selectedModelName.value) return
+  savingModel.value = true
+  try {
+    const res = await configApiModel(
+      { key_id: editingKey.value.key_id, model: selectedModelName.value },
+      auth.token,
+    )
+    ElMessage.success('模型配置已保存')
+    showModelDialog.value = false
+    const target = apiKeys.value.find((k) => k.key_id === res.key_id)
+    if (target) {
+      target.model = res.model
+    }
+  } catch (e) {
+    ElMessage.error(e instanceof ApiError ? e.message : '保存失败')
+  } finally {
+    savingModel.value = false
+  }
+}
+
 async function onCancelKey(keyId: number) {
   if (!auth.token) return
   try {
@@ -201,7 +318,10 @@ function onLogout() {
   router.replace('/login')
 }
 
-onMounted(loadInfo)
+onMounted(async () => {
+  await fetchModelOptions()
+  await loadInfo()
+})
 </script>
 
 <style scoped>
@@ -323,6 +443,18 @@ onMounted(loadInfo)
 
 .muted {
   color: #94a3b8;
+}
+
+.model-text {
+  font-size: 0.875rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+.dialog-hint {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  color: #64748b;
 }
 
 .new-key-box {

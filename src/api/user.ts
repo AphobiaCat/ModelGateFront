@@ -2,6 +2,8 @@ import { get, post } from './client'
 import type {
   CancelApiRequest,
   CancelApiResponse,
+  ConfigApiModelRequest,
+  ConfigApiModelResponse,
   CreateApiRequest,
   CreateApiResponse,
   CreateUserRequest,
@@ -29,4 +31,8 @@ export function createApiKey(body: CreateApiRequest, token: string) {
 
 export function cancelApiKey(body: CancelApiRequest, token: string) {
   return post<CancelApiResponse>('user/api/cancel', body, token)
+}
+
+export function configApiModel(body: ConfigApiModelRequest, token: string) {
+  return post<ConfigApiModelResponse>('user/api/config/model', body, token)
 }
