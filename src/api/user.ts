@@ -1,0 +1,32 @@
+import { get, post } from './client'
+import type {
+  CancelApiRequest,
+  CancelApiResponse,
+  CreateApiRequest,
+  CreateApiResponse,
+  CreateUserRequest,
+  CreateUserResponse,
+  GetUserInfoResponse,
+  UserLoginResponse,
+} from './types'
+
+export function createUser(body: CreateUserRequest) {
+  return post<CreateUserResponse>('user/create', body)
+}
+
+export function login(username: string, password: string) {
+  const params = new URLSearchParams({ username, password })
+  return get<UserLoginResponse>(`user/login?${params.toString()}`)
+}
+
+export function getUserInfo(token: string) {
+  return get<GetUserInfoResponse>('user/info', token)
+}
+
+export function createApiKey(body: CreateApiRequest, token: string) {
+  return post<CreateApiResponse>('user/api/create', body, token)
+}
+
+export function cancelApiKey(body: CancelApiRequest, token: string) {
+  return post<CancelApiResponse>('user/api/cancel', body, token)
+}

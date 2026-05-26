@@ -1,0 +1,35 @@
+:root {
+  --mg-primary: #4f46e5;
+  --mg-primary-light: #818cf8;
+  --mg-bg: #f4f6fb;
+  --mg-card-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  min-height: 100%;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  background: var(--mg-bg);
+  color: #1e293b;
+}
+
+a {
+  color: var(--mg-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--mg-primary-light);
+}
