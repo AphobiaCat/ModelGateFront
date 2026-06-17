@@ -17,8 +17,8 @@ export function createUser(body: CreateUserRequest) {
 }
 
 export function login(username: string, password: string) {
-  const params = new URLSearchParams({ username, password })
-  return get<UserLoginResponse>(`user/login?${params.toString()}`)
+  const q = `?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+  return get<UserLoginResponse>(`user/login${q}`)
 }
 
 export function getUserInfo(token: string) {

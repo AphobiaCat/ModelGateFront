@@ -5,7 +5,7 @@
 ## 功能
 
 - 用户注册（`POST /user/create`）
-- 用户登录（`GET /user/login`）
+- 用户登录（`POST /user/login`）
 - 查看账号与 API Key 列表（`GET /user/info`）
 - 创建 API Key（`POST /user/api/create`）
 - 撤销 API Key（`POST /user/api/cancel`）
